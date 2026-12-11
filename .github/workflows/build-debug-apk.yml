@@ -44,12 +44,23 @@ jobs:
           manifest="$(find app/build -name AndroidManifest.xml -path '*merged_manifest*' | head -n 1)"
           echo "Merged manifest: ${manifest:-not found}"
           if [ -n "$manifest" ]; then
+            echo "--- permissions"
             grep -o 'uses-permission[^>]*android:name="[^"]*"' "$manifest" | sed 's/.*android:name=//' | sort -u
-            if grep -q 'android.permission.INTERNET' "$manifest"; then
-              echo "::error::INTERNET permission is present in the merged manifest"
-              exit 1
-            fi
+            echo "--- features"
+            tr '\n' ' ' < "$manifest" | grep -o '<uses-feature[^>]*>' | sed 's/  */ /g'
+            for forbidden in INTERNET RECORD_AUDIO MANAGE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
+              if grep -q "android.permission.$forbidden" "$manifest"; then
+                echo "::error::$forbidden permission is present in the merged manifest"
+                exit 1
+              fi
+            done
           fi
+
+      - name: Report native library alignment (informational)
+        continue-on-error: true
+        run: |
+          zipalign="$(ls -d "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -n 1)"
+          "$zipalign" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk | grep -E '\.so|Verification' | head -20
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
