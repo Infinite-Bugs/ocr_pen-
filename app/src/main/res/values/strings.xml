@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OCR Pen</string>
+
+    <!-- Camera status messages -->
+    <string name="status_no_usb_host">This phone doesn\'t support USB host mode, so it can\'t use a USB endoscope.</string>
+    <string name="status_no_camera">No USB camera connected.\nPlug in the endoscope using a USB-C OTG adapter.</string>
+    <string name="status_camera_permission_needed">Android requires Camera permission before an app can use any USB camera. Tap Allow, then grant it.</string>
+    <string name="status_camera_permission_denied">Camera permission was denied. Without it Android blocks access to USB cameras.</string>
+    <string name="status_waiting_usb_permission">Waiting for USB permission. Tap Allow in the system dialog.</string>
+    <string name="status_connecting">Connecting to the camera…</string>
+    <string name="status_usb_permission_denied">USB permission was denied. Tap Try again, or unplug and re-plug the endoscope.</string>
+    <string name="status_camera_busy">The camera is busy. Unplug and re-plug the endoscope, then try again.</string>
+    <string name="status_camera_error">Couldn\'t open the camera. Unplug and re-plug the endoscope, then try again.</string>
+    <string name="status_capture_failed">No frame was received from the camera. Check the connection and try again.</string>
+
+    <!-- Status actions -->
+    <string name="action_allow">Allow</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_open_settings">Open settings</string>
+
+    <!-- Main controls -->
+    <string name="btn_capture">Capture</string>
+    <string name="btn_retake">Retake</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_read_aloud">Read aloud</string>
+    <string name="btn_stop">Stop</string>
+
+    <string name="text_hint">Recognized text appears here. You can edit it.</string>
+    <string name="text_no_text_found">No text found</string>
+    <string name="recognizing">Recognizing text…</string>
+    <string name="copied">Text copied</string>
+    <string name="nothing_to_copy">Nothing to copy</string>
+    <string name="nothing_to_read">Nothing to read</string>
+    <string name="preview_description">Live camera preview</string>
+    <string name="still_description">Captured image</string>
+
+    <!-- OCR quality notes -->
+    <string name="quality_resolution">Image size: %1$d × %2$d px.</string>
+    <string name="quality_confidence">Average confidence: %1$d%%.</string>
+    <string name="quality_low_resolution">Low-resolution image: small print may be misread.</string>
+    <string name="quality_low_confidence">The recognizer is unsure about this text. Check it against the original.</string>
+    <string name="quality_check_text">Endoscope images are low resolution, so check the text before relying on it.</string>
+    <string name="ocr_failed">Text recognition failed. Tap Retake and try again.</string>
+
+    <!-- Text to speech -->
+    <string name="tts_unavailable">Text-to-speech isn\'t available on this phone. Install a speech engine in Settings, then try again.</string>
+    <string name="tts_no_english_voice">No English voice is installed. Add English voice data in your phone\'s text-to-speech settings, then try again.</string>
+    <string name="tts_error">Couldn\'t read the text aloud.</string>
+</resources>
