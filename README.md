@@ -21,8 +21,8 @@ on-device OCR, lets you edit the result, copy it, or have it read aloud.
 4. Tap **Capture**. The current frame is frozen and OCR runs on it.
 5. The recognized text appears in an editable box (or "No text found").
 6. **Copy** puts the box's text on the clipboard. **Read aloud** speaks it; the same button turns
-   into **Stop**. The gear button next to Capture opens **Reading voice**, where you pick one of the
-   English voices installed on the phone; the app speaks a short sample so you can hear it.
+   into **Stop**. The gear button next to Capture opens Settings: **Reading voice** (pick one of the English
+   voices installed on the phone; the app speaks a sample) and **Camera resolution**.
 7. **Retake** returns to the live preview.
 
 Next to the text, the app shows the image size, the recognizer's average confidence, and a warning
@@ -90,11 +90,14 @@ reading their repositories (checked December 2026):
 UVCAndroid was the only one that was both actively maintained and ready for current Android
 (16 KB pages, recent target SDKs). It is pulled from Maven Central, so no extra repository is needed.
 
-How the app uses it: `UvcCameraController` wraps `CameraHelper`. It picks the largest MJPEG preview
-mode the camera offers (up to 1920×1080) because pixels per character is what limits OCR; if opening
-that mode fails, "Try again" falls back to the library's default mode. For capture it registers a
-frame callback that copies one NV21 frame only when you tap Capture, then converts it to a bitmap in
-memory.
+How the app uses it: `UvcCameraController` wraps `CameraHelper`. It opens the camera in the library's
+default mode (640×480 MJPEG) because many endoscopes advertise high-resolution modes that their
+USB link cannot carry cleanly; the picture arrives torn into shifted blocks. An early version picked
+the largest mode automatically and produced exactly that on a 1/9" sensor endoscope that lists up to
+2592×1944. Higher modes read small print better, so **Settings → Camera resolution** lists
+what your camera offers; pick one, and step back down if the image glitches. The choice is saved. If
+opening a chosen mode fails, "Try again" falls back to the default. For capture it registers a frame
+callback that copies one NV21 frame only when you tap Capture, then converts it to a bitmap in memory.
 
 The library's manifest adds permissions this app does not want (audio recording, external storage,
 foreground service) and marks USB host as a required hardware feature. The app's manifest removes
@@ -121,6 +124,8 @@ Play services and want a smaller APK, swap the dependency in `gradle/libs.versio
 
 ### Other decisions
 
+* **Settings:** the voice and the camera resolution are the only things the app stores (private
+  preferences). Captured images and text are never stored.
 * **Voice setting:** the picker lists English voices that work offline (voices that need a network are
   hidden), grouped by region and numbered. The choice is saved in the app's private preferences (the
   only thing the app stores) and falls back to the default English voice if that voice is later
@@ -146,10 +151,10 @@ app/src/main/java/com/infinitebugs/ocrpen/
   MainActivity.kt          the single screen; permissions, buttons, rendering
   MainViewModel.kt         state that survives recreation; capture -> bitmap -> OCR
   OcrApplication.kt        initialises the UVC library
-  camera/                  UvcCameraController, Nv21Frame, PreviewSizeSelector
+  camera/                  UvcCameraController, Nv21Frame, ResolutionChooser
   ocr/                     OcrEngine (ML Kit), OcrTextFormatter, QualityAssessor
   speech/                  SpeechController (TextToSpeech), TextChunker, VoiceChooser
-  SettingsStore.kt         saved voice choice
+  SettingsStore.kt         saved voice and resolution choices
 app/src/test/              unit tests for the pure logic
 ```
 
@@ -158,7 +163,8 @@ app/src/test/              unit tests for the pure logic
 * **Accuracy is limited by the endoscope.** Fixed focus, low resolution (often 640×480), uneven
   lighting and a curved lens all hurt. Expect to get usable text from larger print held at the
   focus distance, and errors on small print. Hold the tip steady and square to the page, and avoid
-  glare from the built-in LEDs.
+  glare from the built-in LEDs. Endoscopes are usually sharpest at a fixed distance (the one tested
+  here is specified for 2-10 cm), so move it closer or further until the text is crisp.
 * **Not yet verified on hardware.** See the checklist below.
 * One camera at a time; if several are attached, the last one detected is used.
 * No image rotation or mirroring control. If your endoscope's image is upside down, OCR is unlikely
@@ -178,6 +184,7 @@ Run on an Android 12+ phone with a USB-C OTG adapter and a UVC endoscope:
 - [ ] Plug in: Camera permission prompt (first time), then the USB permission prompt, then live preview.
 - [ ] Deny the USB permission: message and a *Try again* button; no crash.
 - [ ] Deny the Camera permission: message and a way to retry or open settings; no crash.
+- [ ] Settings → Camera resolution: pick a higher mode; the preview restarts. Step up until the image tears, then go back one.
 - [ ] Capture a printed English paragraph: text appears in the box with the size/confidence notes.
 - [ ] Capture a blank surface: the box says "No text found".
 - [ ] Edit the text, then **Copy**, paste somewhere: pasted text is the edited text.

@@ -45,6 +45,14 @@
 
     <!-- Settings -->
     <string name="settings_description">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_voice">Reading voice</string>
+    <string name="settings_resolution">Camera resolution</string>
+    <string name="resolution_title">Camera resolution</string>
+    <string name="resolution_automatic">Automatic (640 × 480, safest)</string>
+    <string name="resolution_apply">Use this resolution</string>
+    <string name="resolution_no_camera">Connect the camera first. Its resolutions are listed once it is open.</string>
+    <string name="resolution_hint">Higher resolutions read small print better, but some endoscopes tear or shift the image. If that happens, pick a lower one.</string>
     <string name="voice_title">Reading voice</string>
     <string name="voice_default">System default (English)</string>
     <string name="voice_use">Use this voice</string>

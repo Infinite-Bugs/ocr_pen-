@@ -56,6 +56,16 @@ class UvcCameraController(private val events: Events) {
     /** Set after an open failure so that "Try again" falls back to the library's default mode. */
     private var useDefaultSize = false
 
+    /**
+     * The mode the user asked for in settings, or null for the library's default (640x480).
+     * Set before [start]; changing it takes effect the next time the camera is opened.
+     */
+    var preferredMode: SizeOption? = null
+
+    /** Modes the connected camera offers; empty until the camera has been opened. */
+    var supportedModes: List<SizeOption> = emptyList()
+        private set
+
     private val pendingCapture = AtomicReference<CaptureRequest?>(null)
 
     // ---------------------------------------------------------------------------------------------
@@ -252,11 +262,9 @@ class UvcCameraController(private val events: Events) {
         val h = helper ?: return
         try {
             val sizes = h.supportedSizeList.orEmpty()
-            val index = if (useDefaultSize) {
-                null
-            } else {
-                PreviewSizeSelector.pick(sizes.map { SizeOption(it.type, it.width, it.height) })
-            }
+            val modes = sizes.map { SizeOption(it.type, it.width, it.height) }
+            supportedModes = modes
+            val index = if (useDefaultSize) null else ResolutionChooser.indexOf(modes, preferredMode)
             if (index != null) {
                 Log.i(TAG, "opening camera at ${sizes[index]}")
                 h.openCamera(sizes[index])

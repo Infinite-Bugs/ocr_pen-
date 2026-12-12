@@ -27,6 +27,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
+import com.infinitebugs.ocrpen.camera.ResolutionChooser
 import com.infinitebugs.ocrpen.camera.UvcCameraController
 import com.infinitebugs.ocrpen.databinding.ActivityMainBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -85,9 +86,16 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
             viewModel.cameraStatus.value = CameraStatus.NO_USB_HOST
             return
         }
+        startCamera()
+    }
+
+    /** (Re)starts watching for the camera, using the resolution saved in settings. */
+    private fun startCamera() {
+        camera?.stop()
         viewModel.cameraStatus.value = CameraStatus.NO_DEVICE
         capturing = false
         val controller = UvcCameraController(this)
+        controller.preferredMode = ResolutionChooser.parse(settings.resolution)
         camera = controller
         controller.start()
         binding.preview.holder.surface?.takeIf { it.isValid }?.let { controller.onSurfaceAvailable(it) }
@@ -168,7 +176,7 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         }
         binding.copyButton.setOnClickListener { copyText() }
         binding.speakButton.setOnClickListener { toggleSpeech() }
-        binding.settingsButton.setOnClickListener { openVoiceSettings() }
+        binding.settingsButton.setOnClickListener { showSettingsMenu() }
         binding.statusAction.setOnClickListener { onStatusActionClicked() }
         binding.recognizedText.doAfterTextChanged { editable ->
             val value = editable?.toString().orEmpty()
@@ -339,6 +347,42 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
             it.voiceName = settings.voiceName
             speech = it
         }
+
+    private fun showSettingsMenu() {
+        val items = arrayOf(getString(R.string.settings_voice), getString(R.string.settings_resolution))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_title)
+            .setItems(items) { _, which ->
+                if (which == 0) openVoiceSettings() else openResolutionSettings()
+            }
+            .show()
+    }
+
+    /** Settings: lets the user pick the camera mode (higher reads small print better but may glitch). */
+    private fun openResolutionSettings() {
+        val modes = camera?.supportedModes.orEmpty()
+        if (modes.isEmpty()) {
+            Toast.makeText(this, R.string.resolution_no_camera, Toast.LENGTH_LONG).show()
+            return
+        }
+        val choices = ResolutionChooser.choices(modes, getString(R.string.resolution_automatic))
+        val saved = ResolutionChooser.parse(settings.resolution)
+        var selected = ResolutionChooser.selectedIndex(choices, saved)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.resolution_title)
+            .setSingleChoiceItems(choices.map { it.label }.toTypedArray(), selected) { _, which ->
+                selected = which
+            }
+            .setPositiveButton(R.string.resolution_apply) { _, _ ->
+                val mode = choices[selected].mode
+                settings.resolution = ResolutionChooser.serialize(mode)
+                // The mode is chosen when the camera opens, so reconnect with the new setting.
+                startCamera()
+                Toast.makeText(this, R.string.resolution_hint, Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton(R.string.voice_cancel, null)
+            .show()
+    }
 
     /** Settings: lets the user pick which installed English voice reads the text aloud. */
     private fun openVoiceSettings() {
