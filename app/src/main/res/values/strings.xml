@@ -43,6 +43,15 @@
     <string name="quality_check_text">Endoscope images are low resolution, so check the text before relying on it.</string>
     <string name="ocr_failed">Text recognition failed. Tap Retake and try again.</string>
 
+    <!-- Settings -->
+    <string name="settings_description">Settings</string>
+    <string name="voice_title">Reading voice</string>
+    <string name="voice_default">System default (English)</string>
+    <string name="voice_use">Use this voice</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_sample">This is how this voice sounds.</string>
+    <string name="voice_none_found">No other English voices are installed. Add some in your phone\'s text-to-speech settings.</string>
+
     <!-- Text to speech -->
     <string name="tts_unavailable">Text-to-speech isn\'t available on this phone. Install a speech engine in Settings, then try again.</string>
     <string name="tts_no_english_voice">No English voice is installed. Add English voice data in your phone\'s text-to-speech settings, then try again.</string>

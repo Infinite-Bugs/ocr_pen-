@@ -29,7 +29,10 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.infinitebugs.ocrpen.camera.UvcCameraController
 import com.infinitebugs.ocrpen.databinding.ActivityMainBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.infinitebugs.ocrpen.speech.SpeechController
+import com.infinitebugs.ocrpen.speech.VoiceChooser
+import com.infinitebugs.ocrpen.speech.VoiceInfo
 
 /**
  * The single screen of the app:
@@ -44,6 +47,7 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
 
     private var camera: UvcCameraController? = null
     private var speech: SpeechController? = null
+    private val settings by lazy { SettingsStore(this) }
 
     private var deviceWaitingForCameraPermission: UsbDevice? = null
     private var cameraPermissionRequestInFlight = false
@@ -164,6 +168,7 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         }
         binding.copyButton.setOnClickListener { copyText() }
         binding.speakButton.setOnClickListener { toggleSpeech() }
+        binding.settingsButton.setOnClickListener { openVoiceSettings() }
         binding.statusAction.setOnClickListener { onStatusActionClicked() }
         binding.recognizedText.doAfterTextChanged { editable ->
             val value = editable?.toString().orEmpty()
@@ -329,8 +334,43 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         }
     }
 
+    private fun speechController(): SpeechController =
+        speech ?: SpeechController(this, this).also {
+            it.voiceName = settings.voiceName
+            speech = it
+        }
+
+    /** Settings: lets the user pick which installed English voice reads the text aloud. */
+    private fun openVoiceSettings() {
+        speechController().loadVoices { voices -> showVoiceDialog(voices) }
+    }
+
+    private fun showVoiceDialog(voices: List<VoiceInfo>) {
+        if (isFinishing || isDestroyed) return
+        val choices = VoiceChooser.choices(voices, getString(R.string.voice_default))
+        if (choices.size == 1) {
+            Toast.makeText(this, R.string.voice_none_found, Toast.LENGTH_LONG).show()
+        }
+        var selected = VoiceChooser.selectedIndex(choices, settings.voiceName)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.voice_title)
+            .setSingleChoiceItems(choices.map { it.label }.toTypedArray(), selected) { _, which ->
+                selected = which
+            }
+            .setPositiveButton(R.string.voice_use) { _, _ ->
+                val name = choices[selected].name
+                settings.voiceName = name
+                val controller = speechController()
+                controller.voiceName = name
+                // Let the user hear the voice they just picked.
+                controller.speak(getString(R.string.voice_sample))
+            }
+            .setNegativeButton(R.string.voice_cancel, null)
+            .show()
+    }
+
     private fun toggleSpeech() {
-        val controller = speech ?: SpeechController(this, this).also { speech = it }
+        val controller = speechController()
         if (controller.isSpeaking) {
             controller.stop()
             return

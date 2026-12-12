@@ -21,7 +21,8 @@ on-device OCR, lets you edit the result, copy it, or have it read aloud.
 4. Tap **Capture**. The current frame is frozen and OCR runs on it.
 5. The recognized text appears in an editable box (or "No text found").
 6. **Copy** puts the box's text on the clipboard. **Read aloud** speaks it; the same button turns
-   into **Stop**.
+   into **Stop**. The gear button next to Capture opens **Reading voice**, where you pick one of the
+   English voices installed on the phone; the app speaks a short sample so you can hear it.
 7. **Retake** returns to the live preview.
 
 Next to the text, the app shows the image size, the recognizer's average confidence, and a warning
@@ -120,6 +121,10 @@ Play services and want a smaller APK, swap the dependency in `gradle/libs.versio
 
 ### Other decisions
 
+* **Voice setting:** the picker lists English voices that work offline (voices that need a network are
+  hidden), grouped by region and numbered. The choice is saved in the app's private preferences (the
+  only thing the app stores) and falls back to the default English voice if that voice is later
+  removed. More voices can be installed in the phone's own text-to-speech settings.
 * **Text to speech:** Android's `TextToSpeech`, language `Locale.ENGLISH`. Created on first use. If no
   engine or no English voice is installed, a message says what to install. Long text is split at
   sentence boundaries to stay under the engine's input limit.
@@ -143,7 +148,8 @@ app/src/main/java/com/infinitebugs/ocrpen/
   OcrApplication.kt        initialises the UVC library
   camera/                  UvcCameraController, Nv21Frame, PreviewSizeSelector
   ocr/                     OcrEngine (ML Kit), OcrTextFormatter, QualityAssessor
-  speech/                  SpeechController (TextToSpeech), TextChunker
+  speech/                  SpeechController (TextToSpeech), TextChunker, VoiceChooser
+  SettingsStore.kt         saved voice choice
 app/src/test/              unit tests for the pure logic
 ```
 
@@ -176,6 +182,7 @@ Run on an Android 12+ phone with a USB-C OTG adapter and a UVC endoscope:
 - [ ] Capture a blank surface: the box says "No text found".
 - [ ] Edit the text, then **Copy**, paste somewhere: pasted text is the edited text.
 - [ ] **Read aloud** speaks the edited text; **Stop** stops it.
+- [ ] Gear button: pick a different voice, hear the sample, then **Read aloud** uses it (also after restarting the app).
 - [ ] **Retake** returns to a live preview.
 - [ ] Rotate the phone in each state (live, captured, speaking): no crash, preview and text intact.
 - [ ] Unplug during live preview and during the captured state: no crash; message appears when you retake.

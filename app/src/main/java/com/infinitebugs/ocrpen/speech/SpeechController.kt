@@ -35,6 +35,31 @@ class SpeechController(context: Context, private val listener: Listener) {
     var isSpeaking = false
         private set
 
+    private var voicesCallback: ((List<VoiceInfo>) -> Unit)? = null
+
+    /**
+     * Name of the voice to use, or null for the engine's default English voice. Takes effect on the
+     * next [speak] (immediately if the engine is already running).
+     */
+    var voiceName: String? = null
+        set(value) {
+            field = value
+            if (ready) applyVoice()
+        }
+
+    /**
+     * Passes the voices the engine offers to [callback] (on the main thread), starting the engine
+     * first if needed. Nothing is called if the engine cannot start; [Listener.onProblem] says why.
+     */
+    fun loadVoices(callback: (List<VoiceInfo>) -> Unit) {
+        voicesCallback = callback
+        when {
+            engine == null -> startEngine()
+            ready -> deliverVoices()
+            // else: the engine is still starting; the callback runs once it is ready.
+        }
+    }
+
     /** Speaks [text], replacing anything currently being read. */
     fun speak(text: String) {
         pendingText = text
@@ -84,7 +109,34 @@ class SpeechController(context: Context, private val listener: Listener) {
         }
         current.setOnUtteranceProgressListener(progressListener)
         ready = true
+        applyVoice()
+        deliverVoices()
         speakPending()
+    }
+
+    /** Selects [voiceName] on the engine; falls back to an English voice if it is not available. */
+    private fun applyVoice() {
+        val current = engine ?: return
+        val wanted = voiceName
+        if (wanted != null) {
+            val voice = runCatching { current.voices?.firstOrNull { it.name == wanted } }.getOrNull()
+            if (voice != null && current.setVoice(voice) == TextToSpeech.SUCCESS) return
+        }
+        current.setLanguage(Locale.ENGLISH)
+    }
+
+    private fun deliverVoices() {
+        val callback = voicesCallback ?: return
+        voicesCallback = null
+        val voices = runCatching { engine?.voices }.getOrNull().orEmpty().map {
+            VoiceInfo(
+                name = it.name,
+                languageTag = it.locale.toLanguageTag(),
+                quality = it.quality,
+                requiresNetwork = it.isNetworkConnectionRequired,
+            )
+        }
+        callback(voices)
     }
 
     private fun speakPending() {
@@ -149,6 +201,7 @@ class SpeechController(context: Context, private val listener: Listener) {
         engine = null
         ready = false
         pendingText = null
+        voicesCallback = null
         if (current != null) {
             runCatching { current.setOnUtteranceProgressListener(null) }
             runCatching { current.stop() }
