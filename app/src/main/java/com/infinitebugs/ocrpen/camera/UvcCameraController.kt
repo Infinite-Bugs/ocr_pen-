@@ -41,6 +41,12 @@ class UvcCameraController(private val events: Events) {
 
         /** The camera could not be opened. [busy] is true if another app is holding it. */
         fun onCameraError(busy: Boolean)
+
+        /**
+         * The user's chosen mode could not be used, so the controller switched to the default mode.
+         * The owner should forget the saved choice and tell the user.
+         */
+        fun onModeFallback()
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -49,9 +55,9 @@ class UvcCameraController(private val events: Events) {
     private var currentDevice: UsbDevice? = null
     private var surface: Surface? = null
     private var attachedSurface: Surface? = null
-    private var cameraOpen = false
-    private var previewWidth = 0
-    private var previewHeight = 0
+    @Volatile private var cameraOpen = false
+    @Volatile private var previewWidth = 0
+    @Volatile private var previewHeight = 0
 
     /** Set after an open failure so that "Try again" falls back to the library's default mode. */
     private var useDefaultSize = false
@@ -252,9 +258,12 @@ class UvcCameraController(private val events: Events) {
         override fun onError(device: UsbDevice?, e: CameraException?) {
             if (helper == null) return
             Log.e(TAG, "camera error: $e")
-            useDefaultSize = true
-            cancelCapture(notify = true)
-            events.onCameraError(e?.code == CameraException.CAMERA_OPEN_ERROR_BUSY)
+            val busy = e?.code == CameraException.CAMERA_OPEN_ERROR_BUSY
+            // Another app holding the camera says nothing about the chosen mode, so keep the choice.
+            if (!busy) fallBackToDefaultMode()
+            // The camera is not streaming any more (bug fix): forget it so Try again starts cleanly.
+            resetStreamState()
+            events.onCameraError(busy)
         }
     }
 
@@ -273,7 +282,7 @@ class UvcCameraController(private val events: Events) {
             }
         } catch (t: Throwable) {
             Log.e(TAG, "openCamera failed", t)
-            useDefaultSize = true
+            fallBackToDefaultMode()
             events.onCameraError(false)
         }
     }
@@ -291,17 +300,30 @@ class UvcCameraController(private val events: Events) {
             h.setFrameCallback(frameCallback, UVCCamera.PIXEL_FORMAT_NV21)
         } catch (t: Throwable) {
             Log.e(TAG, "startPreview failed", t)
-            useDefaultSize = true
+            fallBackToDefaultMode()
+            resetStreamState()
             events.onCameraError(false)
         }
     }
 
-    private fun handleCameraClosed() {
-        val wasOpen = cameraOpen
+    /** Switches to the library's default mode after the chosen mode failed, and tells the owner once. */
+    private fun fallBackToDefaultMode() {
+        if (useDefaultSize) return
+        useDefaultSize = true
+        if (preferredMode != null) events.onModeFallback()
+    }
+
+    /** Marks the stream as stopped: detaches the surface and fails any waiting capture. */
+    private fun resetStreamState() {
         cameraOpen = false
         attachedSurface?.let { s -> helper?.let { runCatching { it.removeSurface(s) } } }
         attachedSurface = null
         cancelCapture(notify = true)
+    }
+
+    private fun handleCameraClosed() {
+        val wasOpen = cameraOpen
+        resetStreamState()
         if (wasOpen) events.onCameraClosed()
     }
 

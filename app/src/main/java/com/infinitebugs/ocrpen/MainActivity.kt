@@ -72,7 +72,6 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        viewModel.setNoTextMessage(getString(R.string.text_no_text_found))
         applyInsets()
         applyOrientation()
         setUpPreviewSurface()
@@ -190,6 +189,7 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         viewModel.phase.observe(this) { render() }
         viewModel.stillImage.observe(this) { render() }
         viewModel.quality.observe(this) { renderQualityNote() }
+        viewModel.noTextFound.observe(this) { renderQualityNote() }
         viewModel.text.observe(this) { value ->
             if (binding.recognizedText.text?.toString() != value) {
                 binding.recognizedText.setText(value)
@@ -283,6 +283,7 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
             }
             phase == Phase.CAPTURED && note != null -> {
                 val lines = mutableListOf<String>()
+                if (viewModel.noTextFound.value == true) lines += getString(R.string.text_no_text_found)
                 val summary = StringBuilder(getString(R.string.quality_resolution, note.width, note.height))
                 note.confidencePercent?.let {
                     summary.append(' ').append(getString(R.string.quality_confidence, it))
@@ -510,15 +511,22 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
     }
 
     override fun onCameraClosed() {
-        // The stream ended, which in practice means the endoscope was unplugged.
+        // The stream ended. If the endoscope was unplugged, onDeviceDetached follows right away and
+        // shows "No USB camera". If it is still attached, offer Try again instead of a dead end.
         if (viewModel.cameraStatus.value == CameraStatus.PREVIEWING) {
-            viewModel.cameraStatus.value = CameraStatus.NO_DEVICE
+            viewModel.cameraStatus.value = CameraStatus.ERROR
         }
     }
 
     override fun onDeviceDetached() {
         deviceWaitingForCameraPermission = null
         viewModel.cameraStatus.value = CameraStatus.NO_DEVICE
+    }
+
+    override fun onModeFallback() {
+        // The saved mode did not work; stop retrying it on every start.
+        settings.resolution = null
+        Toast.makeText(this, R.string.resolution_fallback, Toast.LENGTH_LONG).show()
     }
 
     override fun onCameraError(busy: Boolean) {
