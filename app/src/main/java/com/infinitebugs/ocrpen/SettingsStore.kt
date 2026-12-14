@@ -17,9 +17,15 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_RESOLUTION, null)
         set(value) = prefs.edit { if (value == null) remove(KEY_RESOLUTION) else putString(KEY_RESOLUTION, value) }
 
+    /** True when the user turned on the USB bandwidth fix for a torn or shifted picture. */
+    var bandwidthFix: Boolean
+        get() = prefs.getBoolean(KEY_BANDWIDTH_FIX, false)
+        set(value) = prefs.edit { putBoolean(KEY_BANDWIDTH_FIX, value) }
+
     private companion object {
         const val FILE = "settings"
         const val KEY_VOICE = "voice_name"
         const val KEY_RESOLUTION = "camera_resolution"
+        const val KEY_BANDWIDTH_FIX = "bandwidth_fix"
     }
 }

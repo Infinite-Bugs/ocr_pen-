@@ -95,6 +95,7 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         capturing = false
         val controller = UvcCameraController(this)
         controller.preferredMode = ResolutionChooser.parse(settings.resolution)
+        controller.bandwidthFix = settings.bandwidthFix
         camera = controller
         controller.start()
         binding.preview.holder.surface?.takeIf { it.isValid }?.let { controller.onSurfaceAvailable(it) }
@@ -350,11 +351,20 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
         }
 
     private fun showSettingsMenu() {
-        val items = arrayOf(getString(R.string.settings_voice), getString(R.string.settings_resolution))
+        val fixState = getString(if (settings.bandwidthFix) R.string.state_on else R.string.state_off)
+        val items = arrayOf(
+            getString(R.string.settings_voice),
+            getString(R.string.settings_resolution),
+            getString(R.string.settings_bandwidth_fix, fixState),
+        )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.settings_title)
             .setItems(items) { _, which ->
-                if (which == 0) openVoiceSettings() else openResolutionSettings()
+                when (which) {
+                    0 -> openVoiceSettings()
+                    1 -> openResolutionSettings()
+                    else -> toggleBandwidthFix()
+                }
             }
             .show()
     }
@@ -383,6 +393,13 @@ class MainActivity : AppCompatActivity(), UvcCameraController.Events, SpeechCont
             }
             .setNegativeButton(R.string.voice_cancel, null)
             .show()
+    }
+
+    /** Settings: turns the USB bandwidth fix on or off and reconnects the camera. */
+    private fun toggleBandwidthFix() {
+        settings.bandwidthFix = !settings.bandwidthFix
+        startCamera()
+        Toast.makeText(this, R.string.bandwidth_fix_hint, Toast.LENGTH_LONG).show()
     }
 
     /** Settings: lets the user pick which installed English voice reads the text aloud. */

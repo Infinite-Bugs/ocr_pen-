@@ -10,6 +10,7 @@ import com.herohan.uvcapp.CameraHelper
 import com.herohan.uvcapp.ICameraHelper
 import com.serenegiant.usb.IFrameCallback
 import com.serenegiant.usb.UVCCamera
+import com.serenegiant.usb.UVCParam
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -67,6 +68,13 @@ class UvcCameraController(private val events: Events) {
      * Set before [start]; changing it takes effect the next time the camera is opened.
      */
     var preferredMode: SizeOption? = null
+
+    /**
+     * Ask the UVC library to recalculate the USB bandwidth it requests. Helps cameras that send
+     * uncompressed video and report a wrong bandwidth, which shows up as a torn or shifted picture.
+     * The library already does this by itself on MediaTek phones.
+     */
+    var bandwidthFix = false
 
     /** Modes the connected camera offers; empty until the camera has been opened. */
     var supportedModes: List<SizeOption> = emptyList()
@@ -274,12 +282,14 @@ class UvcCameraController(private val events: Events) {
             val modes = sizes.map { SizeOption(it.type, it.width, it.height) }
             supportedModes = modes
             val index = if (useDefaultSize) null else ResolutionChooser.indexOf(modes, preferredMode)
-            if (index != null) {
-                Log.i(TAG, "opening camera at ${sizes[index]}")
-                h.openCamera(sizes[index])
+            val quirks = if (bandwidthFix) {
+                UVCCamera.UVC_QUIRK_FIX_BANDWIDTH
             } else {
-                h.openCamera()
+                UVCCamera.getRecommendedPlatformQuirks()
             }
+            val size = index?.let { sizes[it] }
+            Log.i(TAG, "opening camera at ${size ?: "default mode"}, quirks=0x${quirks.toString(16)}")
+            h.openCamera(UVCParam(size, quirks))
         } catch (t: Throwable) {
             Log.e(TAG, "openCamera failed", t)
             fallBackToDefaultMode()

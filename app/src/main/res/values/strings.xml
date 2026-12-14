@@ -27,6 +27,10 @@
     <string name="btn_stop">Stop</string>
 
     <string name="text_hint">Recognized text appears here. You can edit it.</string>
+    <string name="settings_bandwidth_fix">Fix torn picture: %1$s</string>
+    <string name="state_on">on</string>
+    <string name="state_off">off</string>
+    <string name="bandwidth_fix_hint">Camera reconnecting. If the picture is still torn or shifted, try a lower camera resolution.</string>
     <string name="text_no_text_found">No text found</string>
     <string name="resolution_fallback">That camera mode did not work, so the app went back to the automatic mode.</string>
     <string name="recognizing">Recognizing text…</string>
