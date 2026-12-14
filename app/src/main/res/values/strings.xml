@@ -28,6 +28,7 @@
 
     <string name="text_hint">Recognized text appears here. You can edit it.</string>
     <string name="text_no_text_found">No text found</string>
+    <string name="resolution_fallback">That camera mode did not work, so the app went back to the automatic mode.</string>
     <string name="recognizing">Recognizing text…</string>
     <string name="copied">Text copied</string>
     <string name="nothing_to_copy">Nothing to copy</string>

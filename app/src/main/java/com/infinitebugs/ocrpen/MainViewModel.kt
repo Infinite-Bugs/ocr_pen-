@@ -53,6 +53,9 @@ class MainViewModel : ViewModel() {
     val text = MutableLiveData("")
     val quality = MutableLiveData<QualityNote?>(null)
 
+    /** True when OCR ran successfully but recognized no text (the box stays empty). */
+    val noTextFound = MutableLiveData(false)
+
     /** One-shot message for the user (string resource id); the activity clears it once shown. */
     val message = MutableLiveData<Int?>(null)
 
@@ -62,12 +65,6 @@ class MainViewModel : ViewModel() {
 
     /** Incremented on Retake so that results of an abandoned capture are dropped. */
     private var generation = 0
-    private var noTextMessage = "No text found"
-
-    /** The localized "No text found" string to place in the box when nothing is recognized. */
-    fun setNoTextMessage(value: String) {
-        noTextMessage = value
-    }
 
     /** Called with the grabbed frame (or null if the camera delivered none). */
     fun onFrameCaptured(frame: Nv21Frame?) {
@@ -79,6 +76,7 @@ class MainViewModel : ViewModel() {
         val myGeneration = ++generation
         phase.value = Phase.PROCESSING
         text.value = ""
+        noTextFound.value = false
         quality.value = null
         try {
             converter.execute {
@@ -101,7 +99,9 @@ class MainViewModel : ViewModel() {
             bitmap,
             onSuccess = { result ->
                 if (myGeneration == generation) {
-                    text.value = OcrTextFormatter.format(result.text, noTextMessage)
+                    val formatted = OcrTextFormatter.format(result.text)
+                    text.value = formatted
+                    noTextFound.value = formatted.isEmpty()
                     quality.value = QualityAssessor.assess(
                         bitmap.width,
                         bitmap.height,
@@ -132,6 +132,7 @@ class MainViewModel : ViewModel() {
         generation++
         stillImage.value = null
         text.value = ""
+        noTextFound.value = false
         quality.value = null
         phase.value = Phase.LIVE
     }

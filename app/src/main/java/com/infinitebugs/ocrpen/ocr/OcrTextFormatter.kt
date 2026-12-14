@@ -7,9 +7,10 @@ object OcrTextFormatter {
 
     /**
      * Normalises line endings, trims trailing spaces and collapses long runs of blank lines.
-     * If nothing is left, returns [noTextMessage] so the text box is never left blank.
+     * Returns an empty string when nothing is left. The caller shows "No text found" separately so
+     * the placeholder is never in the editable box, where Copy and Read aloud would act on it.
      */
-    fun format(raw: String?, noTextMessage: String): String {
+    fun format(raw: String?): String {
         val cleaned = raw.orEmpty()
             .replace("\r\n", "\n")
             .replace('\r', '\n')
@@ -17,6 +18,6 @@ object OcrTextFormatter {
             .joinToString("\n") { it.trimEnd() }
             .replace(blankLineRun, "\n\n")
             .trim()
-        return cleaned.ifEmpty { noTextMessage }
+        return cleaned
     }
 }
